@@ -13,7 +13,7 @@
   "keywords": [],
   "author": "",
   "license": "ISC",
-  "description": "Natural-language product search API (Express, MongoDB, Gemini)",
+  "description": "AI sales analytics chat and product search API (Express, MongoDB, Gemini)",
   "type": "module",
   "devDependencies": {
     "@types/express": "^5.0.6",
