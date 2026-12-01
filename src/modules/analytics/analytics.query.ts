@@ -1,16 +1,15 @@
 import type { PipelineStage } from "mongoose";
 import { env } from "../../config/env.js";
-import { OrderModel } from "../orders/order.model.js";
-import { resolveRange } from "./analytics.periods.js";
+import { OrderModel, type OrderStatus } from "../orders/order.model.js";
+import { resolveRange, type ResolvedRange } from "./analytics.periods.js";
 import {
   DEFAULT_STATUSES,
   TIME_GROUPS,
+  type GroupBy,
   type GroupRow,
   type QuerySpec,
   type SalesResult,
 } from "./analytics.schema.js";
-
-type GroupBy = NonNullable<QuerySpec["groupBy"]>;
 
 const round2 = (n: number): number => Math.round(n * 100) / 100;
 const escapeRegExp = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -136,18 +135,9 @@ function toRow(raw: RawGroup, groupBy: GroupBy): GroupRow {
   }
 }
 
-/** Runs one analytics query. Throws `AnalyticsQueryError` for a question that can't be answered as asked. */
-export async function runSalesQuery(spec: QuerySpec, now = new Date(), timeZone = env.TIMEZONE): Promise<SalesResult> {
-  const range = resolveRange(spec, now, timeZone);
-  const statuses = [...new Set(spec.statuses ?? DEFAULT_STATUSES)];
-  const { groupBy } = spec;
-  const isTimeGroup = groupBy !== undefined && TIME_GROUPS.includes(groupBy);
-
-  const itemLevel = groupBy === "product" || groupBy === "category" || !!spec.productName || !!spec.category;
-  const needsCategory = groupBy === "category" || !!spec.category;
-
-  // Shared by the totals and the per-group queries.
-  const prefix: PipelineStage[] = [
+/** Everything before the grouping: status / date / customer filters, then one row per line item if needed. */
+function filterStages(spec: QuerySpec, range: ResolvedRange, statuses: OrderStatus[], itemLevel: boolean): PipelineStage[] {
+  const stages: PipelineStage[] = [
     {
       $match: {
         status: { $in: statuses },
@@ -158,37 +148,52 @@ export async function runSalesQuery(spec: QuerySpec, now = new Date(), timeZone 
       },
     },
   ];
-  if (itemLevel) prefix.push({ $unwind: "$items" });
+  if (itemLevel) stages.push({ $unwind: "$items" });
   if (spec.productName) {
-    prefix.push({ $match: { "items.name": { $regex: escapeRegExp(spec.productName.trim()), $options: "i" } } });
+    stages.push({ $match: { "items.name": { $regex: escapeRegExp(spec.productName.trim()), $options: "i" } } });
   }
-  if (needsCategory) {
+  if (spec.groupBy === "category" || spec.category) {
     // Items only snapshot name/price, so the category comes from the live product.
-    prefix.push(
+    stages.push(
       { $lookup: { from: "products", localField: "items.productId", foreignField: "id", as: "product" } },
       { $set: { category: { $first: "$product.category" } } },
     );
   }
-  if (spec.category) prefix.push({ $match: { category: exactCaseInsensitive(spec.category) } });
+  if (spec.category) stages.push({ $match: { category: exactCaseInsensitive(spec.category) } });
+  return stages;
+}
 
-  const totalsPipeline = [...prefix, ...groupStages(null, null, itemLevel)];
-
+/** Sorts the groups, keeps the first `limit`, and counts how many groups there were before the cut. */
+function rankStage(spec: QuerySpec): PipelineStage {
   // Time groups are a trend (chronological) unless the caller asks to rank them, e.g. "busiest weekday".
+  const isTimeGroup = spec.groupBy !== undefined && TIME_GROUPS.includes(spec.groupBy);
   const chronological = isTimeGroup && spec.sortBy === undefined;
   const sort = chronological
     ? { _id: spec.sortOrder === "desc" ? (-1 as const) : (1 as const) }
     : { [spec.sortBy ?? "revenue"]: spec.sortOrder === "asc" ? 1 : -1, _id: 1 as const };
   const limit = spec.limit ?? (chronological ? 366 : 10);
-  const rowsPipeline: PipelineStage[] = [
-    ...prefix,
-    ...groupStages(groupKey(groupBy, timeZone), nameField(groupBy), itemLevel),
-    { $facet: { rows: [{ $sort: sort }, { $limit: limit }], groupCount: [{ $count: "n" }] } },
-  ];
+  return { $facet: { rows: [{ $sort: sort }, { $limit: limit }], groupCount: [{ $count: "n" }] } };
+}
 
+/** Runs one analytics query. Throws `AnalyticsQueryError` for a question that can't be answered as asked. */
+export async function runSalesQuery(spec: QuerySpec, now = new Date(), timeZone = env.TIMEZONE): Promise<SalesResult> {
+  const range = resolveRange(spec, now, timeZone);
+  const statuses = [...new Set(spec.statuses ?? DEFAULT_STATUSES)];
+  const { groupBy } = spec;
+
+  // Product / category questions work on single line items; everything else reads the order total directly.
+  const itemLevel = groupBy === "product" || groupBy === "category" || !!spec.productName || !!spec.category;
+  const filter = filterStages(spec, range, statuses, itemLevel);
+
+  // Two queries share the same filter: the overall totals, and (if asked for) the breakdown by `groupBy`.
   const [[totals], grouped] = await Promise.all([
-    OrderModel.aggregate<RawGroup>(totalsPipeline),
+    OrderModel.aggregate<RawGroup>([...filter, ...groupStages(null, null, itemLevel)]),
     groupBy
-      ? OrderModel.aggregate<{ rows: RawGroup[]; groupCount: { n: number }[] }>(rowsPipeline)
+      ? OrderModel.aggregate<{ rows: RawGroup[]; groupCount: { n: number }[] }>([
+          ...filter,
+          ...groupStages(groupKey(groupBy, timeZone), nameField(groupBy), itemLevel),
+          rankStage(spec),
+        ])
       : Promise.resolve(undefined),
   ]);
 
