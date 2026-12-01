@@ -1,5 +1,13 @@
 import { Schema, model } from "mongoose";
-import type { Product } from "./product.schema.js";
+
+export interface Product {
+  id: number;
+  name: string;
+  category: string;
+  price: number;
+  rating: number;
+  inStock: boolean;
+}
 
 const productSchema = new Schema<Product>(
   {

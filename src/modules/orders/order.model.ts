@@ -1,5 +1,30 @@
 import { Schema, model } from "mongoose";
-import { ORDER_STATUSES, type Order, type OrderCustomer, type OrderItem } from "./order.schema.js";
+
+export const ORDER_STATUSES = ["pending", "paid", "shipped", "delivered", "cancelled"] as const;
+export type OrderStatus = (typeof ORDER_STATUSES)[number];
+
+// A line item snapshots the product's name and price at purchase time,
+// so an order keeps its history even if the product is later edited or removed.
+export interface OrderItem {
+  productId: number; // references Product.id
+  name: string;
+  unitPrice: number;
+  quantity: number;
+}
+
+export interface OrderCustomer {
+  name: string;
+  email: string;
+}
+
+export interface Order {
+  id: number;
+  customer: OrderCustomer;
+  items: OrderItem[];
+  totalAmount: number; // sum of unitPrice x quantity over all items
+  status: OrderStatus;
+  orderedAt: Date;
+}
 
 const orderItemSchema = new Schema<OrderItem>(
   {
