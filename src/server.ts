@@ -6,7 +6,7 @@ async function main(): Promise<void> {
   await connectDb();
 
   const server = createApp().listen(env.PORT, () => {
-    console.log(`Server listening on http://localhost:${env.PORT} (${env.NODE_ENV})`);
+    console.log(`Server listening on http://localhost:${env.PORT}`);
   });
 
   for (const signal of ["SIGINT", "SIGTERM"] as const) {
