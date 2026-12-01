@@ -1,6 +1,5 @@
-import { z } from "zod";
-import { OrderSchema, ORDER_STATUSES, type Order, type OrderItem } from "../modules/orders/order.schema.js";
-import type { Product } from "../modules/products/product.schema.js";
+import { ORDER_STATUSES, type Order, type OrderItem } from "../../modules/orders/order.model.js";
+import type { Product } from "../../modules/products/product.model.js";
 import { createRandom } from "./random.js";
 
 export const TOTAL_ORDERS = 1000;
@@ -37,8 +36,6 @@ const slug = (s: string) => s.toLowerCase().replace(/[^a-z]/g, "");
 
 /** Builds `count` deterministic orders whose line items reference the given products. */
 export function generateOrders(products: Product[], count: number): Order[] {
-  if (products.length === 0) throw new Error("Cannot generate orders without products");
-
   const random = createRandom(20261127);
   const randInt = (min: number, max: number) => min + Math.floor(random() * (max - min + 1));
 
@@ -90,6 +87,5 @@ export function generateOrders(products: Product[], count: number): Order[] {
   orders.sort((a, b) => a.orderedAt.getTime() - b.orderedAt.getTime());
   orders.forEach((order, index) => (order.id = index + 1));
 
-  // Validated once, so a bug in the generator fails fast.
-  return z.array(OrderSchema).parse(orders);
+  return orders;
 }

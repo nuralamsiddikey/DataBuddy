@@ -1,6 +1,6 @@
 import { connectDb, disconnectDb } from "../db/connection.js";
 import { ProductModel } from "../modules/products/product.model.js";
-import { productSeedData } from "./product-data.js";
+import { productSeedData } from "./data/products.js";
 
 // Usage: npm run seed [-- --reset]
 //   (default)  upsert the 1000-product catalog by `id`; products with other ids are left alone

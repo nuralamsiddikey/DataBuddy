@@ -1,8 +1,7 @@
 import { connectDb, disconnectDb } from "../db/connection.js";
 import { OrderModel } from "../modules/orders/order.model.js";
-import { ProductModel } from "../modules/products/product.model.js";
-import type { Product } from "../modules/products/product.schema.js";
-import { TOTAL_ORDERS, generateOrders } from "./order-data.js";
+import { ProductModel, type Product } from "../modules/products/product.model.js";
+import { TOTAL_ORDERS, generateOrders } from "./data/orders.js";
 
 // Usage: npm run seed:orders [-- --reset]
 //   (default)  upsert 1000 orders by `id`, built from the products currently in the DB,

@@ -1,5 +1,4 @@
-import { z } from "zod";
-import { ProductSchema, type Product } from "../modules/products/product.schema.js";
+import type { Product } from "../../modules/products/product.model.js";
 import { createRandom } from "./random.js";
 
 export const TOTAL_PRODUCTS = 1000;
@@ -102,12 +101,11 @@ function generateProducts(startId: number, count: number, takenNames: Set<string
   return products;
 }
 
-// Validated once at load, so a typo in the catalog fails fast.
-export const productSeedData: Product[] = z.array(ProductSchema).parse([
+export const productSeedData: Product[] = [
   ...STARTER_PRODUCTS,
   ...generateProducts(
     STARTER_PRODUCTS.length + 1,
     TOTAL_PRODUCTS - STARTER_PRODUCTS.length,
     new Set(STARTER_PRODUCTS.map((p) => p.name)),
   ),
-]);
+];
