@@ -45,11 +45,6 @@ export interface ModelTurn {
   toolCalls: ToolCall[];
 }
 
-/**
- * One model turn: either a plain-text answer (`toolCalls` empty) or a request to run tools.
- * Answer a tool request by calling this again with the tool results as `input` and the
- * returned `interactionId` as `previousInteractionId`. Gemini keeps the history server-side.
- */
 export async function generateTurn(options: {
   systemInstruction: string;
   tools: FunctionTool[];
