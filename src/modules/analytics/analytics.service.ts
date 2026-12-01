@@ -80,6 +80,7 @@ export async function chat(
   const instruction = systemInstruction(now);
   let turn: ModelTurn;
 
+
   try {
     turn = await generateTurn({
       systemInstruction: instruction,
