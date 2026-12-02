@@ -11,8 +11,13 @@ const ai = new GoogleGenAI({
   },
 });
 
-export async function generateText(prompt: string): Promise<string | undefined> {
-  const interaction = await ai.interactions.create({ model: MODEL, input: prompt });
+export async function generateText(
+  prompt: string,
+): Promise<string | undefined> {
+  const interaction = await ai.interactions.create({
+    model: MODEL,
+    input: prompt,
+  });
   return interaction.output_text;
 }
 
@@ -71,8 +76,14 @@ export async function generateTurn(options: {
   });
 
   const toolCalls = interaction.steps.flatMap((step) =>
-    step.type === "function_call" ? [{ id: step.id, name: step.name, args: step.arguments }] : [],
+    step.type === "function_call"
+      ? [{ id: step.id, name: step.name, args: step.arguments }]
+      : [],
   );
 
-  return { interactionId: interaction.id, text: interaction.output_text ?? "", toolCalls };
+  return {
+    interactionId: interaction.id,
+    text: interaction.output_text ?? "",
+    toolCalls,
+  };
 }
