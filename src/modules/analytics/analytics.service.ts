@@ -60,15 +60,15 @@ export async function chat(
   const instruction = systemInstruction(now);
   let turn: ModelTurn;
 
+  turn = await generateTurn({
+    systemInstruction: instruction,
+    tools: TOOLS,
+    input: message,
+    previousInteractionId: conversationId,
+  });
 
-  try {
-    turn = await generateTurn({
-      systemInstruction: instruction,
-      tools: TOOLS,
-      input: message,
-      previousInteractionId: conversationId,
-    });
-  
+ 
+ 
 
   for (let round = 1; turn.toolCalls.length > 0; round++) {
     if (round > MAX_TOOL_ROUNDS)
@@ -79,6 +79,8 @@ export async function chat(
     const results = await Promise.all(
       turn.toolCalls.map((call) => runToolCall(call, now, queries)),
     );
+
+    
     turn = await generateTurn({
       systemInstruction: instruction,
       tools: TOOLS,
