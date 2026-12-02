@@ -1,5 +1,4 @@
 import { z } from "zod";
-import { env } from "../../config/env.js";
 import {
   generateTurn,
   type FunctionTool,
@@ -11,26 +10,7 @@ import { AnalyticsQueryError, describeNow } from "./analytics.periods.js";
 import { runSalesQuery } from "./analytics.query.js";
 import { QuerySpecSchema, type ChatResponse } from "./analytics.schema.js";
 import { systemInstruction } from "../../utils/system-instructions.js";
-
-const MAX_TOOL_ROUNDS = 5;
-
-export const TOOL_NAME = "query_sales";
-
-const { $schema: _ignored, ...parameters } = z.toJSONSchema(QuerySpecSchema, {
-  target: "draft-7",
-}) as Record<string, unknown>;
-
-const TOOLS: FunctionTool[] = [
-  {
-    name: TOOL_NAME,
-    description:
-      "Run a sales analytics query over the store's customer orders. Returns totals (revenue, order count, " +
-      "units sold, average order value) for the chosen period and filters, optionally broken down by a dimension " +
-      "(product, category, customer, status, hour, day, week, month, weekday). Call it for EVERY question about " +
-      "sales, revenue, orders, products sold or customers. For comparisons call it once per period.",
-    parameters,
-  },
-];
+import { MAX_TOOL_ROUNDS, TOOL_NAME, TOOLS } from "../../utils/tools.js";
 
 /** Runs one tool call and records the query in `queries`. Problems with the call go back to the model so it can retry. */
 async function runToolCall(
@@ -88,9 +68,7 @@ export async function chat(
       input: message,
       previousInteractionId: conversationId,
     });
-  } catch (err) {
-    throw err;
-  }
+  
 
   for (let round = 1; turn.toolCalls.length > 0; round++) {
     if (round > MAX_TOOL_ROUNDS)

@@ -1,5 +1,5 @@
 import { DEFAULT_STATUSES } from "../modules/analytics/analytics.schema.js";
-import { TOOL_NAME } from "../modules/analytics/analytics.service.js";
+import { TOOL_NAME } from "./tools.js";
 
 export function systemInstruction(now: Date): string {
   const systemTimeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
