@@ -21,12 +21,9 @@ export async function generateText(
   return interaction.output_text;
 }
 
-// ---- Function calling ------------------------------------------------------
-
 export interface FunctionTool {
   name: string;
   description: string;
-  /** JSON Schema for the function's arguments. */
   parameters: Record<string, unknown>;
 }
 
@@ -74,6 +71,7 @@ export async function generateTurn(options: {
             is_error: result.isError,
           })),
   });
+  
 
   const toolCalls = interaction.steps.flatMap((step) =>
     step.type === "function_call"
