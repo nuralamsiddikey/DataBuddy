@@ -10,6 +10,7 @@ import {
   type QuerySpec,
   type SalesResult,
 } from "./analytics.schema.js";
+import { systemTimeZone } from "../../utils/system-instructions.js";
 
 const round2 = (n: number): number => Math.round(n * 100) / 100;
 const escapeRegExp = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -176,7 +177,7 @@ function rankStage(spec: QuerySpec): PipelineStage {
 }
 
 /** Runs one analytics query. Throws `AnalyticsQueryError` for a question that can't be answered as asked. */
-export async function runSalesQuery(spec: QuerySpec, now = new Date(), timeZone = env.TIMEZONE): Promise<SalesResult> {
+export async function runSalesQuery(spec: QuerySpec, now = new Date(), timeZone = systemTimeZone): Promise<SalesResult> {
   const range = resolveRange(spec, now, timeZone);
   const statuses = [...new Set(spec.statuses ?? DEFAULT_STATUSES)];
   const { groupBy } = spec;

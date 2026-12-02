@@ -1,8 +1,9 @@
 import { DEFAULT_STATUSES } from "../modules/analytics/analytics.schema.js";
 import { TOOL_NAME } from "./tools.js";
+export const systemTimeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
 export function systemInstruction(now: Date): string {
-  const systemTimeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+ 
 
   return [
     "You are DataBuddy, a sales analytics assistant for an online electronics store. Users ask questions about their sales in plain language.",
